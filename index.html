@@ -225,7 +225,7 @@ function draw(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);if(!c
 }shadow(0,W,.12);if(progress>.01)shadow(-W,W,.10);flat(cover,1,-3);if(progress>.001){flat(paper,1,0);if(frost>0){flat(snowR,1,2);flat(keysL,-1,2);if(frost===1)flat(snowL,-1,2)}else if(music>0){flat(keysR,1,2);flat(tripL,-1,2);if(music===1)flat(keysL,-1,2);}
 else if(trip>0){flat(tripR,1,2);flat(albumLeft,-1,2);if(trip===1)flat(tripL,-1,2);}
 else if(albumTurn>0){flat(albumRight,1,2);flat(cakeLeft,-1,2);if(albumTurn===1)flat(albumLeft,-1,2);}else if(state===2||leaf>0){flat(cakeRight,1,2);flat(left,-1,1);if(leaf===1)flat(cakeLeft,-1,2);else moving(leaf,false,right,cakeLeft)}else flat(cardActive?rightLifted:right,1,2)}if(progress<1||state===0){moving(progress,true,cover,left)}else if(state===1&&!busy)flat(left,-1,3);let p=P(0,0,8),q=P(0,H,8);if(progress>.1){let grad=ctx.createLinearGradient(p.x-15*scale,0,p.x+17*scale,0);grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(.5,'rgba(0,0,0,.16)');grad.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=grad;ctx.fillRect(p.x-15*scale,p.y,32*scale,q.y-p.y)}window.albumLayout?.();window.keysLayout?.();window.tripsLayout?.();window.snowLayout?.()}
-function ui(){positionCard();window.wishLayout?.();prev.disabled=busy||state===0;next.disabled=busy||!ready||state===7;next.textContent=state===0?'打开 →':state<6?'下一页 →':state===6?'合上 →':'封底';hint.textContent=state===0?'轻触封面 · 打开祝福':state===1?'轻触蛋糕卡片 · 悬浮欣赏':state===2?'拆信 · 许愿 · 下拉丝带':state===3?'向内折叠 · 轻触看大图':state===4?'Our Trips · 点击书脊收合照片':state===5?'轻触琴键 · 弹一首歌':state===6?'轻触秋千 · 摇一摇':'轻触封底 · 重新翻开';c.setAttribute('aria-label',state===0?'点击打开生日手账':'生日手账内页')}function animate(key,to,ms,done){if(busy||!ready)return;busy=true;ui();let start=null,from=key==='progress'?progress:key==='album'?albumTurn:key==='trip'?trip:key==='music'?music:key==='frost'?frost:key==='shut'?shut:leaf;function frame(now){if(start===null)start=now;let t=Math.min(1,(now-start)/ms),v=from+(to-from)*(t*t*(3-2*t));if(key==='progress')progress=v;else if(key==='album')albumTurn=v;else if(key==='trip')trip=v;else if(key==='music')music=v;else if(key==='frost')frost=v;else if(key==='shut')shut=v;else leaf=v;draw();if(t<1)requestAnimationFrame(frame);else{busy=false;done();ui();draw()}}requestAnimationFrame(frame)}
+function ui(){positionCard();window.wishLayout?.();prev.disabled=busy||state===0;next.disabled=busy||!ready||state===7;next.textContent=state===0?'打开 →':state<6?'下一页 →':state===6?'合上 →':'封底';hint.textContent=state===0?'轻触封面 · 打开祝福':state===1?'轻触蛋糕卡片 · 悬浮欣赏':state===2?'拆信 · 许愿 · 下拉丝带':state===3?'向内折叠 · 轻触看大图':state===4?'Our Trips · 轻触看大图':state===5?'轻触琴键 · 弹一首歌':state===6?'轻触秋千 · 摇一摇':'轻触封底 · 重新翻开';c.setAttribute('aria-label',state===0?'点击打开生日手账':'生日手账内页')}function animate(key,to,ms,done){if(busy||!ready)return;busy=true;ui();let start=null,from=key==='progress'?progress:key==='album'?albumTurn:key==='trip'?trip:key==='music'?music:key==='frost'?frost:key==='shut'?shut:leaf;function frame(now){if(start===null)start=now;let t=Math.min(1,(now-start)/ms),v=from+(to-from)*(t*t*(3-2*t));if(key==='progress')progress=v;else if(key==='album')albumTurn=v;else if(key==='trip')trip=v;else if(key==='music')music=v;else if(key==='frost')frost=v;else if(key==='shut')shut=v;else leaf=v;draw();if(t<1)requestAnimationFrame(frame);else{busy=false;done();ui();draw()}}requestAnimationFrame(frame)}
 function forward(){if(window.wishBlock?.())return;if(cardActive)return;if(state===0){window.firstSong();animate('progress',1,1800,()=>state=1)}else if(state===1)animate('leaf',1,1600,()=>state=2);else if(state===2&&!window.wishReturn?.()){window.warmKeys();animate('album',1,2150,()=>state=3)}else if(state===3)animate('trip',1,2090,()=>state=4);else if(state===4){window.warmKeys();animate('music',1,2060,()=>state=5)}else if(state===5&&!busy)winter.ready.then(()=>{if(state===5&&!busy)animate('frost',1,2480,()=>state=6)});else if(state===6)animate("shut",1,2370,()=>state=7)}function backward(){if(window.wishReturn?.())return;if(cardActive){closeCard();return}if(state===7)animate('shut',0,2370,()=>state=6);else if(state===6)animate('frost',0,2480,()=>state=5);else if(state===5)animate('music',0,2060,()=>state=4);else if(state===4)animate('trip',0,2090,()=>state=3);else if(state===3)animate('album',0,2150,()=>state=2);else if(state===2)animate('leaf',0,1600,()=>state=1);else if(state===1)animate('progress',0,1800,()=>state=0)}next.onclick=forward;prev.onclick=backward;c.onclick=e=>{if(busy||state===4&&window.tripClick(e))return;if(state===7){backward();return}if(state===6&&Math.abs(e.clientX-cw/2)<100*scale&&Math.abs(e.clientY-ch/2)<153*scale){winter.push();return}if(state===0)forward();else if(e.clientX<cw/2)backward();else forward()};window.addEventListener('keydown',e=>{if(document.querySelector('#fullShot')?.open||document.querySelector('#ritual')?.open)return;if(cardActive){if(e.key==='Escape'){e.preventDefault();closeCard()}return}if(e.key==='ArrowRight'){e.preventDefault();forward()}if(e.key==='ArrowLeft'||e.key==='Escape'){e.preventDefault();backward()}});const albumLeft=texture('#fbfaf7'),albumRight=texture('#fbfaf7');
 (()=>{
 const bg=new Image();
@@ -261,29 +261,6 @@ for(const side of [-1,1]){
  pop.append(shade,card,frame);sides.push({side,shade,card,frame});
 }
 const grip=document.createElement('button');grip.id='crease';grip.setAttribute('aria-label','折起或展开四格窗');pop.append(grip);
-const keepsakeShots=[...sides].flatMap(({card})=>[...card.querySelectorAll('img')].map(img=>({img,src:img.src,alt:img.alt})));
-let travelShots=false,travelShotsReady=false,travelShotsToken=0;
-function setTripShots(show){
- if(show&&!window.tripPhotos)return;
- travelShots=show;
- const token=++travelShotsToken;
- travelShotsReady=false;
- const pending=[];
- sides.forEach(({card},side)=>[...card.querySelectorAll('img')].forEach((img,row)=>{
-  const i=row*2+side;
-  const original=keepsakeShots.find(shot=>shot.img===img);
-  img.src=show?window.tripPhotos[[0,3,6,9][i]].src:original.src;
-  img.alt=show?'Our Trips · '+(i+1):original.alt;
-  if(show)pending.push(img.decode().catch(()=>{}));
- }));
- if(show)Promise.all(pending).then(()=>{
-  if(token===travelShotsToken&&travelShots&&state===4&&trip===1&&music===0){
-   travelShotsReady=true;
-   window.albumLayout();
-  }
- });
-}
-
 pop.style.setProperty('--stock','url('+paper.toDataURL()+')');
 const full=document.createElement('dialog'),photo=new Image();
 full.id='fullShot';full.append(photo);document.body.append(full);
@@ -323,17 +300,13 @@ function linkage(q,progress=1,fixed=1){
  grip.style.cssText='left:'+(top[0]-10)+'px;top:'+top[1]+'px;height:'+(bottom[1]-top[1])+'px';
 }
 window.albumLayout=()=>{
- const travelOpen=state===4&&trip===1&&music===0;
- if(travelOpen!==travelShots)setTripShots(travelOpen);
- const p=travelOpen?1:albumTurn*(1-trip);pop.hidden=(!travelOpen&&p<=0)||(travelOpen&&!travelShotsReady);
+ const p=albumTurn*(1-trip);pop.hidden=p<=0;
  if(!p){extension=1;return}
  const o=P(-360,0,2),k=scale/(1-2/1800);
- const zoom=travelOpen?.66:1,offset=travelOpen?360*scale*(1-zoom)/2:0;
- const top=travelOpen?500*scale*(1-zoom)/2:0;
- pop.style.transform='translate('+(o.x+offset)+'px,'+(o.y+top)+'px) scale('+(k*zoom)+')';
+ pop.style.transform='translate('+o.x+'px,'+o.y+'px) scale('+k+')';
  pop.classList.toggle('busy',busy);
- pop.setAttribute('aria-label',travelOpen?'Our Trips 四格照片折页':'生日照片折页');
- grip.setAttribute('aria-label',travelOpen?(extension>.82?'收起 Our Trips 四格照片':'展开 Our Trips 四格照片'):'折起或展开四格窗');
+ pop.setAttribute('aria-label','生日照片折页');
+ grip.setAttribute('aria-label','折起或展开四格窗');
  linkage(extension,p,trip>0?-1:1)
 };
 function extend(to){
@@ -476,7 +449,6 @@ window.warmKeys=()=>{
 };
 const loadImage=src=>{let im=new Image();im.src=src;return im};
 const keys=loadImage(keysSrc),map=loadImage(mapSrc),pics=images.map(loadImage);
-window.tripPhotos=pics;
 piano.style.setProperty('--keys','url('+keysSrc+')');
 keys.decode().then(()=>{
  [keysL,keysR].forEach((page,i)=>{
