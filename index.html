@@ -207,10 +207,10 @@ ready=true;draw();ui()}
 art.onload=prepareArt;cardSource.onload=prepareArt;art.src='assets/cbcf850b84a8bd3616.png';cardSource.src='assets/a6d238aee7af18d5d6.png';
 function resize(){cw=innerWidth;ch=innerHeight;dpr=Math.min(devicePixelRatio||1,2);c.width=cw*dpr;c.height=ch*dpr;scale=Math.min((cw-18)/(W*2+12),(ch-145)/(H+5),1.75);draw()}window.addEventListener('resize',()=>{resize();positionCard();window.wishLayout?.()});
 function P(x,y,z=0){const center=W/2*(1-progress-shut),p=(1+(1-progress+shut)*Math.min(.65,Math.max(0,(ch-140)/(H*scale)-1)))/(1-z/1800);return{x:cw/2+(x-center)*scale*p,y:ch/2-4+(y-H/2)*scale*p*(1)-z*(.14+.17*leaf)*scale}}
-function tri(tex,a,b,d,sa,sb,sd){let det=(sb.x-sa.x)*(sd.y-sa.y)-(sd.x-sa.x)*(sb.y-sa.y);if(Math.abs(det)<1e-8)return;ctx.save();ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.clip();let A=((b.x-a.x)*(sd.y-sa.y)-(d.x-a.x)*(sb.y-sa.y))/det,B=((b.y-a.y)*(sd.y-sa.y)-(d.y-a.y)*(sb.y-sa.y))/det,C=((d.x-a.x)*(sb.x-sa.x)-(b.x-a.x)*(sd.x-sa.x))/det,D=((d.y-a.y)*(sb.x-sa.x)-(b.y-a.y)*(sd.x-sa.x))/det;ctx.transform(A,B,C,D,a.x-A*sa.x-C*sa.y,a.y-B*sa.x-D*sa.y);ctx.drawImage(tex,0,0);ctx.restore()}
+ function tri(tex,a,b,d,sa,sb,sd){let det=(sb.x-sa.x)*(sd.y-sa.y)-(sd.x-sa.x)*(sb.y-sa.y);if(Math.abs(det)<1e-8)return;const cx=(a.x+b.x+d.x)/3,cy=(a.y+b.y+d.y)/3,pad=.7,expand=p=>{const dx=p.x-cx,dy=p.y-cy,n=Math.hypot(dx,dy)||1;return{x:p.x+dx/n*pad,y:p.y+dy/n*pad}};a=expand(a);b=expand(b);d=expand(d);ctx.save();ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.clip();let A=((b.x-a.x)*(sd.y-sa.y)-(d.x-a.x)*(sb.y-sa.y))/det,B=((b.y-a.y)*(sd.y-sa.y)-(d.y-a.y)*(sb.y-sa.y))/det,C=((d.x-a.x)*(sb.x-sa.x)-(b.x-a.x)*(sd.x-sa.x))/det,D=((d.y-a.y)*(sb.x-sa.x)-(b.y-a.y)*(sd.x-sa.x))/det;ctx.transform(A,B,C,D,a.x-A*sa.x-C*sa.y,a.y-B*sa.x-D*sa.y);ctx.drawImage(tex,0,0);ctx.restore()}
 function quad(tex,pts,u0,u1,flip=false,shade=0){let a={x:(flip?1-u0:u0)*TW,y:0},b={x:(flip?1-u1:u1)*TW,y:0},d={x:b.x,y:TH},e={x:a.x,y:TH};tri(tex,pts[0],pts[1],pts[2],a,b,d);tri(tex,pts[0],pts[2],pts[3],a,d,e);if(shade){ctx.fillStyle=`rgba(0,0,0,${shade})`;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill()}}
 function flat(tex,side,z=0){quad(tex,[P(side<0?-W:0,0,z),P(side<0?0:W,0,z),P(side<0?0:W,H,z),P(side<0?-W:0,H,z)],0,1)}
-function shadow(x,w,alpha){ctx.save();ctx.filter=`blur(${12*scale}px)`;ctx.fillStyle=`rgba(0,0,0,${alpha})`;const pp=[P(x,8,-5),P(x+w,8,-5),P(x+w,H+8,-5),P(x,H+8,-5)];ctx.beginPath();pp.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();ctx.fill();ctx.restore()}
+ function shadow(x,w,alpha){ctx.save();ctx.filter=`blur(${6*scale}px)`;ctx.fillStyle=`rgba(0,0,0,${alpha})`;const pp=[P(x,8,-5),P(x+w,8,-5),P(x+w,H+8,-5),P(x,H+8,-5)];ctx.beginPath();pp.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();ctx.fill();ctx.restore()}
 function moving(t,rigid,front,back){const N=rigid?1:48,pts=[{x:0,z:rigid?5:7}];for(let i=1;i<=N;i++){let u=(i-.5)/N,angle=Math.PI*t+(rigid?0:Math.sin(Math.PI*t)*.32*Math.sin(Math.PI*u));pts.push({x:pts[i-1].x+W/N*Math.cos(angle),z:pts[i-1].z+W/N*Math.sin(angle)})}let order=Array.from({length:N},(_,i)=>i);if(t>.5)order.reverse();for(let i of order){let a=pts[i],b=pts[i+1],f=Math.cos(Math.PI*t+(rigid?0:Math.sin(Math.PI*t)*.32*Math.sin(Math.PI*(i+.5)/N)))<0;let poly=[P(a.x,0,a.z),P(b.x,0,b.z),P(b.x,H,b.z),P(a.x,H,a.z)];quad(f?back:front,poly,i/N,(i+1)/N,f,Math.sin(Math.PI*t)*.13);ctx.strokeStyle=rigid?'#242426':'rgba(205,202,196,.7)';ctx.lineWidth=rigid?2.5*scale:.65*scale;ctx.beginPath();ctx.moveTo(poly[2].x,poly[2].y);ctx.lineTo(poly[3].x,poly[3].y);ctx.stroke()}}
 const hotspot=document.querySelector('#cardHotspot'),dialog=document.querySelector('#cardDialog'),letter=dialog.querySelector('.letter');let cardActive=false,cardClosing=false,floatMotion=null;
 function positionCard(){const show=ready&&state===1&&!busy&&leaf===0&&!cardActive;hotspot.style.display=show?'block':'none';let a=P(92,82,8),b=P(320,382,8);Object.assign(hotspot.style,{left:a.x+'px',top:a.y+'px',width:(b.x-a.x)+'px',height:(b.y-a.y)+'px'})}
@@ -657,19 +657,11 @@ const winter=(()=>{
   grain.fillRect(0, 0, grain.canvas.width, grain.canvas.height);
   grain.restore();
   return prepared = (async () => {
-   const images=[girl,...frames,...opposite.slice(0,-1)];
-   for (let start = 0; start < images.length; start += 4) {
-    await Promise.all(images.slice(start, start + 4).map(image => {
-     image.src = image.dataset.source;
-     return image.decode().then(()=>{
-     if(image===girl)return;
-     const tile=document.createElement('canvas');tile.width=972;tile.height=594;
-     tile.getContext('2d').drawImage(image,0,0,972,594);
-     for(const group of [frames,opposite]){let index=group.indexOf(image);if(index!==-1)group[index]=tile}
-     image.removeAttribute('src')
-    });
+    const images=[girl,...frames,...opposite.slice(0,-1)];
+    await Promise.all(images.map(image=>{
+     image.src=image.dataset.source;
+     return image.decode();
     }));
-   }
    for(const [i,tex] of [snowL,snowR].entries()){
     const frame=frames[0];tex.getContext("2d").filter="brightness(1.14) saturate(.63)";tex.getContext('2d').drawImage(frame,0,0,frame.width/2,frame.height,0,0,TW,TH);
    }
