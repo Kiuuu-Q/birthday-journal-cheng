@@ -147,6 +147,8 @@ dialog::backdrop{background:transparent;backdrop-filter:none}.letter{will-change
 #windows{inset:0 auto auto 0;width:720px;height:500px;transform-origin:0 0;overflow:visible}
 #turnPaper,.journey{position:fixed;top:0;left:0;transform-origin:0 0;pointer-events:none}
 #turnPaper{width:360px;height:500px;overflow:hidden;z-index:3;box-shadow:1px 2px 6px #38260f42}
+#turnPaper::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--turn-shade,0);pointer-events:none}
+#turnPaper{will-change:transform;backface-visibility:hidden}
 #turnPaper canvas{position:absolute;width:100%;height:100%;inset:0}
 .journey{width:1066px;height:740.278px;z-index:2}
 .journey button{position:absolute;padding:9px 9px 33px;background:linear-gradient(105deg,#f6ebd9,#fffdf5 58%,#f9efdf);border-bottom:1px solid #bfae99;cursor:zoom-in;transform-origin:50% 92%;isolation:isolate;transition:filter .2s}
@@ -172,6 +174,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script><script>
 'use strict';
 const c=document.querySelector('canvas'),ctx=c.getContext('2d'),hint=document.querySelector('#hint'),next=document.querySelector('#next'),prev=document.querySelector('#prev');
+const safariRenderer=/AppleWebKit/.test(navigator.userAgent)&&!/(Chrome|Chromium|Edg|OPR|Android)/.test(navigator.userAgent);
 const W=360,H=500,TW=900,TH=1250;let cw,ch,scale,dpr,progress=0,leaf=0,albumTurn=0,trip=0,music=0,frost=0,shut=0,state=0,busy=false,ready=false;
 function texture(bg){let c=document.createElement('canvas');c.width=TW;c.height=TH;let g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,TW,TH);let seed=21;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}for(let n=0;n<75000;n++){g.fillStyle=`rgba(${bg==='#18191a'?'255,255,255':'50,50,50'},${rnd()*.065})`;g.fillRect(rnd()*TW,rnd()*TH,.5+rnd()*2,.4+rnd()*1.2)}return c}
 const cover=texture('#18191a'),paper=texture('#fbfaf7'),note=texture('#fbfaf7');
@@ -205,13 +208,17 @@ g.strokeStyle='#6c7d47';g.lineWidth=2;g.beginPath();g.moveTo(-129,15);g.bezierCu
 pinnedTape(rg);pinnedTape(lift);
 ready=true;draw();ui()}
 art.onload=prepareArt;cardSource.onload=prepareArt;art.src='assets/cbcf850b84a8bd3616.png';cardSource.src='assets/a6d238aee7af18d5d6.png';
-function resize(){cw=innerWidth;ch=innerHeight;dpr=Math.min(devicePixelRatio||1,2);c.width=cw*dpr;c.height=ch*dpr;scale=Math.min((cw-18)/(W*2+12),(ch-145)/(H+5),1.75);draw()}window.addEventListener('resize',()=>{resize();positionCard();window.wishLayout?.()});
+function resize(){cw=innerWidth;ch=innerHeight;dpr=Math.min(devicePixelRatio||1,safariRenderer?1.5:2);c.width=cw*dpr;c.height=ch*dpr;scale=Math.min((cw-18)/(W*2+12),(ch-145)/(H+5),1.75);draw()}window.addEventListener('resize',()=>{resize();positionCard();window.wishLayout?.()});
 function P(x,y,z=0){const center=W/2*(1-progress-shut),p=(1+(1-progress+shut)*Math.min(.65,Math.max(0,(ch-140)/(H*scale)-1)))/(1-z/1800);return{x:cw/2+(x-center)*scale*p,y:ch/2-4+(y-H/2)*scale*p*(1)-z*(.14+.17*leaf)*scale}}
  function tri(tex,a,b,d,sa,sb,sd){let det=(sb.x-sa.x)*(sd.y-sa.y)-(sd.x-sa.x)*(sb.y-sa.y);if(Math.abs(det)<1e-8)return;const cx=(a.x+b.x+d.x)/3,cy=(a.y+b.y+d.y)/3,pad=.7,expand=p=>{const dx=p.x-cx,dy=p.y-cy,n=Math.hypot(dx,dy)||1;return{x:p.x+dx/n*pad,y:p.y+dy/n*pad}};a=expand(a);b=expand(b);d=expand(d);ctx.save();ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.clip();let A=((b.x-a.x)*(sd.y-sa.y)-(d.x-a.x)*(sb.y-sa.y))/det,B=((b.y-a.y)*(sd.y-sa.y)-(d.y-a.y)*(sb.y-sa.y))/det,C=((d.x-a.x)*(sb.x-sa.x)-(b.x-a.x)*(sd.x-sa.x))/det,D=((d.y-a.y)*(sb.x-sa.x)-(b.y-a.y)*(sd.x-sa.x))/det;ctx.transform(A,B,C,D,a.x-A*sa.x-C*sa.y,a.y-B*sa.x-D*sa.y);ctx.drawImage(tex,0,0);ctx.restore()}
 function quad(tex,pts,u0,u1,flip=false,shade=0){let a={x:(flip?1-u0:u0)*TW,y:0},b={x:(flip?1-u1:u1)*TW,y:0},d={x:b.x,y:TH},e={x:a.x,y:TH};tri(tex,pts[0],pts[1],pts[2],a,b,d);tri(tex,pts[0],pts[2],pts[3],a,d,e);if(shade){ctx.fillStyle=`rgba(0,0,0,${shade})`;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill()}}
-function flat(tex,side,z=0){quad(tex,[P(side<0?-W:0,0,z),P(side<0?0:W,0,z),P(side<0?0:W,H,z),P(side<0?-W:0,H,z)],0,1)}
- function shadow(x,w,alpha){ctx.save();ctx.filter=`blur(${6*scale}px)`;ctx.fillStyle=`rgba(0,0,0,${alpha})`;const pp=[P(x,8,-5),P(x+w,8,-5),P(x+w,H+8,-5),P(x,H+8,-5)];ctx.beginPath();pp.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();ctx.fill();ctx.restore()}
-function moving(t,rigid,front,back){const N=rigid?1:48,pts=[{x:0,z:rigid?5:7}];for(let i=1;i<=N;i++){let u=(i-.5)/N,angle=Math.PI*t+(rigid?0:Math.sin(Math.PI*t)*.32*Math.sin(Math.PI*u));pts.push({x:pts[i-1].x+W/N*Math.cos(angle),z:pts[i-1].z+W/N*Math.sin(angle)})}let order=Array.from({length:N},(_,i)=>i);if(t>.5)order.reverse();for(let i of order){let a=pts[i],b=pts[i+1],f=Math.cos(Math.PI*t+(rigid?0:Math.sin(Math.PI*t)*.32*Math.sin(Math.PI*(i+.5)/N)))<0;let poly=[P(a.x,0,a.z),P(b.x,0,b.z),P(b.x,H,b.z),P(a.x,H,a.z)];quad(f?back:front,poly,i/N,(i+1)/N,f,Math.sin(Math.PI*t)*.13);ctx.strokeStyle=rigid?'#242426':'rgba(205,202,196,.7)';ctx.lineWidth=rigid?2.5*scale:.65*scale;ctx.beginPath();ctx.moveTo(poly[2].x,poly[2].y);ctx.lineTo(poly[3].x,poly[3].y);ctx.stroke()}}
+// Flat spreads are rectangles: draw once, without diagonal clipping seams.
+function flat(tex,side,z=0){const a=P(side<0?-W:0,0,z),b=P(side<0?0:W,H,z);ctx.drawImage(tex,a.x,a.y,b.x-a.x,b.y-a.y)}
+// Rasterize the soft shadow once; never blur a viewport-sized layer per frame.
+const bookShadow=document.createElement('canvas');bookShadow.width=420;bookShadow.height=560;
+{const g=bookShadow.getContext('2d');g.shadowColor='#000';g.shadowBlur=10;g.fillStyle='#000';g.fillRect(30,30,360,500)}
+ function shadow(x,w,alpha){const a=P(x,8,-5),b=P(x+w,H+8,-5),sx=(b.x-a.x)/360,sy=(b.y-a.y)/500;ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(bookShadow,a.x-30*sx,a.y-30*sy,420*sx,560*sy);ctx.restore()}
+function moving(t,rigid,front,back){const N=rigid?1:(safariRenderer?24:48),pts=[{x:0,z:rigid?5:7}];for(let i=1;i<=N;i++){let u=(i-.5)/N,angle=Math.PI*t+(rigid?0:Math.sin(Math.PI*t)*.32*Math.sin(Math.PI*u));pts.push({x:pts[i-1].x+W/N*Math.cos(angle),z:pts[i-1].z+W/N*Math.sin(angle)})}let order=Array.from({length:N},(_,i)=>i);if(t>.5)order.reverse();for(let i of order){let a=pts[i],b=pts[i+1],f=Math.cos(Math.PI*t+(rigid?0:Math.sin(Math.PI*t)*.32*Math.sin(Math.PI*(i+.5)/N)))<0;let poly=[P(a.x,0,a.z),P(b.x,0,b.z),P(b.x,H,b.z),P(a.x,H,a.z)];quad(f?back:front,poly,i/N,(i+1)/N,f,Math.sin(Math.PI*t)*.13);ctx.strokeStyle=rigid?'#242426':'rgba(205,202,196,.7)';ctx.lineWidth=rigid?2.5*scale:.65*scale;ctx.beginPath();ctx.moveTo(poly[2].x,poly[2].y);ctx.lineTo(poly[3].x,poly[3].y);ctx.stroke()}}
 const hotspot=document.querySelector('#cardHotspot'),dialog=document.querySelector('#cardDialog'),letter=dialog.querySelector('.letter');let cardActive=false,cardClosing=false,floatMotion=null;
 function positionCard(){const show=ready&&state===1&&!busy&&leaf===0&&!cardActive;hotspot.style.display=show?'block':'none';let a=P(92,82,8),b=P(320,382,8);Object.assign(hotspot.style,{left:a.x+'px',top:a.y+'px',width:(b.x-a.x)+'px',height:(b.y-a.y)+'px'})}
 function cardLanding(){const d=letter.getBoundingClientRect(),pt=P(206,228,2),ratio=1/(1-2/1800),w=222.4*scale*ratio;return `translate(${pt.x-(d.x+d.width/2)}px,${pt.y-(d.y+d.height/2)}px) scale(${w/d.width}) rotate(-4.870141deg)`}
@@ -548,7 +555,7 @@ window.tripsLayout=()=>{
  const pt=(x,y,z)=>{const v=P(x,y,z);return [v.x,v.y]};
  const top=pt(x,0,z),bottom=pt(x,500,z),u=pt(0,0,2),v=pt(0,500,2);
  leafNode.style.transform=project(360,500,front?[u,top,bottom,v]:[top,u,v,bottom]).toString();
- leafNode.style.filter='brightness('+(1-.14*Math.sin(a))+')';
+ leafNode.style.setProperty('--turn-shade',.14*Math.sin(a));
 };
 function label(text,x,y,w,h,a,face='Georgia',paper='#fffaf0'){
  piece(x,y,w,h,a,()=>{
